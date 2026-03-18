@@ -1,38 +1,40 @@
 # Please remember to cat out the initialAdminPassword
 
 # Jenkins Plugins
-Please list any plugins that you need to install
+Warnings Next Generation, GitLab
 
 # Gitlab Repository
-Please copy and paste the URL to your gitlab repository
+git@git.cardiff.ac.uk:c24053582/team_13_lifestyle_app.git
 
 # Gitlab Key
-Please copy and paste the SSH KEY needed to access your gitlab repository
+Run: sudo cat /var/lib/jenkins/.ssh/deploy_key
 
 # Pre-Build Shell Script
-Please copy and paste here any shell script snippets you need to initialize your database e.g. mysql -u root < schema.sql / mysql -u root < data.sql
+N/A — database is created by the provisioning script.
+Tables are created by Hibernate and data loaded by Spring Boot's data.sql
 
 # Build Shell Script
-Please copy and paste here any shell script snippets you need to build your project e.g. gradle clean / gradle build etc
+./gradlew clean build --info
 
 # Post-Build Task Shell Script
-Please copy and paste here any shell script snippets you need to run your jar file e.g. nohup java -jar -Dprofile myjar.jar &
+nohup java -jar build/libs/LifestyleApp-0.0.1-SNAPSHOT.jar --server.port=8081 > /var/log/server.log 2>&1 &
 
 # JUnit Report Location
-Please copy and paste here the path where I can find the JUnit test results, remember to visualize the results in Jenkins using an appropriate plugin
+build/test-results/test/*.xml
 
 # Checkstyle Report Location
-Please copy and paste here the path where I can find the Checkstyle test results, remember to visualize the results in Jenkins using an appropriate plugin
+build/reports/checkstyle/main.xml
 
 # Anything else
-If there is anything else that I would need to copy and paste during Jenkins setup please include it here
+BUILD_ID=dontKillMe and JENKINS_NODE_COOKIE=dontKillMe must be set
+at the top of the Execute Shell script to prevent Jenkins from
+killing the deployed application after the build completes.
 
 # JUnit Timestamp
-To evidence that JUnit has run on your Jenkins server I would like you to use an appropriate plugin (your choice) to visualize the output of having run your unit tests(s) and whether they have passed or failed and note in your readme file when in the video I can find that evidence e.g. 1m30s
+__m__s (fill in after recording)
 
 # Checkstyle Timestamp
-To evidence that Checkstyle has run on your Jenkins server I would like you to use an appropriate plugin (your choice) to visualize the output of having run checkstyle and which rules your code violates and note in your readme file when in the video I can find that evidence e.g. 1m30s
-
+__m__s (fill in after recording)
 
 
 ================================================================================
@@ -133,7 +135,7 @@ Click "Add key"
 
 
 ================================================================================
-4. JENKINS PIPELINE CONFIGURATION — STEP-BY-STEP
+5. JENKINS PIPELINE CONFIGURATION — STEP-BY-STEP
 ================================================================================
 
 STEP 1: Initial Setup
@@ -245,7 +247,9 @@ STEP 6: Add Build Step (Execute Shell)
   3. Click "Add build step" > "Execute Shell"
   4. Paste the ENTIRE shell script below into the command field
 
-  #!/bin/bash
+#!/bin/bash
+BUILD_ID=dontKillMe
+JENKINS_NODE_COOKIE=dontKillMe
 
 # ============================================================
 # CI/CD Build Script for LifestyleApp (Jenkins Execute Shell)
@@ -330,7 +334,7 @@ STEP 8: Save and Build
   "Finished: SUCCESS" in the console output.
 
 ================================================================================
-9. VERIFYING A SUCCESSFUL BUILD
+6. VERIFYING A SUCCESSFUL BUILD
 ================================================================================
 
 After clicking "Build Now" and the build completes with a GREEN TICK:
@@ -363,7 +367,7 @@ After clicking "Build Now" and the build completes with a GREEN TICK:
 
 
 ================================================================================
-10. EXERCISING THE DATABASE
+7. EXERCISING THE DATABASE
 ================================================================================
 
 After confirming the application is running on port 8081:
@@ -379,7 +383,7 @@ After confirming the application is running on port 8081:
 
 
 ================================================================================
-11. TOOL PATHS REFERENCE
+8. TOOL PATHS REFERENCE
 ================================================================================
 
 These paths are set within the Jenkins pipeline build step (Section 7),
@@ -412,7 +416,7 @@ NOT as global environment variables on the server.
 
 
 ================================================================================
-12. VIDEO EVIDENCE TIMESTAMPS
+9. VIDEO EVIDENCE TIMESTAMPS
 ================================================================================
 
   NOTE: Fill in the timestamps below after recording the Panopto video.
@@ -429,7 +433,7 @@ NOT as global environment variables on the server.
     Create Freestyle job (lifestyleapp)               __m__s
     Configure Git SCM + credentials                  __m__s
     Set branch to */development                      __m__s
-    Configure Poll SCM trigger (H/5 * * * *)         __m__s
+    Configure GitLab webhook trigger + secret token   __m__s
     Paste build step shell script                    __m__s
     Configure JUnit post-build action                __m__s
     Configure CheckStyle post-build action           __m__s
@@ -443,7 +447,7 @@ NOT as global environment variables on the server.
 
 
 ================================================================================
-13. RATIONALE FOR KEY DEPLOYMENT CHOICES
+10. RATIONALE FOR KEY DEPLOYMENT CHOICES
 ================================================================================
 
   CHOICE                          RATIONALE
@@ -462,11 +466,11 @@ NOT as global environment variables on the server.
                                   the project's gradle-wrapper.properties
                                   configuration.
 
-  Poll SCM (H/5 * * * *)          Checks the Git repository every 5 minutes
-                                  for changes. The "H" hash distributes
-                                  polling load evenly across Jenkins. This
-                                  satisfies the assessment requirement for
-                                  an automatic build trigger on code change.
+  GitLab Webhook Trigger        Uses the GitLab plugin to trigger builds
+                                automatically when code is pushed. A secret
+                                token authenticates the webhook, avoiding
+                                the need to disable CSRF protection or
+                                grant anonymous build permissions.
 
   Freestyle project (not Pipeline) Simpler configuration for a single-stage
                                   build, with native support for post-build
@@ -494,9 +498,14 @@ NOT as global environment variables on the server.
                                   on-disk database. H2 is only permitted
                                   for testing purposes.
 
+  BUILD_ID & JENKINS_NODE_COOKIE  Set to "dontKillMe" to prevent Jenkins
+                                    from terminating background processes
+                                    (the deployed Spring Boot application)
+                                    after the build step completes.
+
 
 ================================================================================
-14. TROUBLESHOOTING
+11. TROUBLESHOOTING
 ================================================================================
 
   PROBLEM                              SOLUTION
