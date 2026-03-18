@@ -165,13 +165,14 @@ STEP 2: Install Additional Plugins
 
 STEP 3: Create Freestyle Job
 -----------------------------
-  1. Click "Create a job"
-  2. Enter the job name:
+  1. Click the jenkins logo top left to go back to the main screen
+  2. Click "Create a job"
+  3. Enter the job name:
 
        lifestyleapp
 
-  3. Select "Freestyle project"
-  4. Click "OK"
+  4. Select "Freestyle project"
+  5. Click "OK"
 
 STEP 4: Configure Source Code Management (Git)
 -----------------------------------------------
@@ -208,61 +209,43 @@ STEP 4: Configure Source Code Management (Git)
 STEP 5: Configure Build Trigger (GitLab Webhook)
 -------------------------------------------------
   1. Scroll to "Triggers"
-  2. Tick "Trigger builds remotely (e.g., from scripts)"
-  3. Set the Authentication Token to:
+  2. Tick "Build when a change is pushed to GitLab"
+     GitLab webhook URL shown: http://<JENKINS_VM_IP>:8080/project/lifestyleapp
+  3. Under "Enabled GitLab triggers", ensure only "Push Events" is ticked
+  4. Untick "Approved Merge Requests (EE-only)" and "Comments"
+  5. Click "Advanced" under the GitLab trigger section
+  6. Click "Generate" next to the "Secret token" field
+  7. Copy the generated secret token
+  8. Click "Save"
 
-       lifestyle-build-token
-
-  4. Go to GitLab:
+  9. Go to GitLab:
      git.cardiff.ac.uk > c24053582/team_13_lifestyle_app >
      Settings > Webhooks
 
-  5. Click "Add new webhook"
+  10. Click "Add new webhook"
 
-  6. Set the URL to:
+  11. Set the URL to:
 
-       http://<JENKINS_VM_IP>:8080/job/LifestyleApp/build?token=lifestyle-build-token
+        http://<JENKINS_VM_IP>:8080/project/lifestyleapp
 
-     Replace <JENKINS_VM_IP> with the actual IP of your Jenkins VM.
+      Replace <JENKINS_VM_IP> with the actual IP of your Jenkins VM.
 
-  7. Select "Push events" as the trigger
-  8. Untick "Enable SSL verification" (Jenkins is HTTP not HTTPS)
-  9. Click "Add webhook"
-  10. Click "Test" > "Push events" to verify it triggers a build
+  12. Paste the secret token from Step 7 into the "Secret token" field
+  13. Select "Push events" as the trigger
+  14. Click "Add webhook"
+  15. Click "Test" > "Push events" to verify it triggers a build
 
   SUCCESS CHECKPOINT: Jenkins starts a new build when you click Test.
 
+
 STEP 6: Add Build Step (Execute Shell)
 ----------------------------------------
-  1. Scroll to "Build Steps"
-  2. Click "Add build step" > "Execute Shell"
-  3. Paste the ENTIRE shell script from Section 7 below into the
-     Command field
+  1. Go back to jenkins
+  2. Scroll to "Build Steps"
+  3. Click "Add build step" > "Execute Shell"
+  4. Paste the ENTIRE shell script below into the command field
 
-STEP 7: Add Post-Build Actions
---------------------------------
-  Follow the instructions in Section 8 below.
-
-STEP 8: Save and Build
-------------------------
-  1. Click "Save"
-  2. Click "Build Now" in the left sidebar
-  3. Click on the build number (e.g. #1) > "Console Output" to watch
-     the build progress in real time
-
-  SUCCESS CHECKPOINT: Build finishes with a GREEN TICK and
-  "Finished: SUCCESS" in the console output.
-
-
-================================================================================
-7. BUILD STEP SHELL SCRIPT SNIPPET (COPY-PASTE READY)
-================================================================================
-
-Paste the following into Build Steps > Execute Shell > Command:
-
----BEGIN SNIPPET---
-
-#!/bin/bash
+  #!/bin/bash
 
 # ============================================================
 # CI/CD Build Script for LifestyleApp (Jenkins Execute Shell)
@@ -314,48 +297,37 @@ sleep 30
 echo "===== Verifying Application ====="
 curl -sk -o /dev/null -w "HTTP Status: %{http_code}\n" https://localhost:8081
 
----END SNIPPET---
+STEP 7: Add Post-Build Actions
+--------------------------------
 
-RATIONALE:
-  - JDK 17 is used for compilation because build.gradle specifies a
-    Java 17 toolchain via languageVersion = JavaLanguageVersion.of(17).
-  - JDK 21 is used at runtime for the deployed application.
-  - Gradle 8.13 is the version compatible with the project configuration.
-  - The "|| true" after checkstyleMain prevents the build from failing
-    if CheckStyle finds violations (violations are expected and reported
-    via the Warnings Next Generation plugin instead).
-  - The "-sk" flag on curl accepts the self-signed SSL certificate that
-    the Spring Boot application uses.
-  - The application is deployed to the SAME server Jenkins runs on.
+  POST-BUILD ACTION 1: JUnit Test Results
+  -----------------------------------------
+    1. Click "Add post-build action"
+    2. Select "Publish JUnit test result report"
+    3. In the "Test report XMLs" field, paste:
+
+         build/test-results/test/*.xml
+
+  POST-BUILD ACTION 2: CheckStyle Results (Warnings Next Generation)
+  --------------------------------------------------------------------
+    1. Click "Add post-build action"
+    2. Select "Record compiler warnings and static analysis results"
+    3. Click "Add Tool"
+    4. From the dropdown, select "CheckStyle"
+    5. In the "Report file pattern" field, paste:
+
+         build/reports/checkstyle/main.xml
 
 
-================================================================================
-8. POST-BUILD ACTIONS CONFIGURATION
-================================================================================
+STEP 8: Save and Build
+------------------------
+  1. Click "Save"
+  2. Click "Build Now" in the left sidebar
+  3. Click on the build number (e.g. #1) > "Console Output" to watch
+     the build progress in real time
 
-After pasting the build script, configure post-build actions to visualise
-JUnit and CheckStyle results via plugins:
-
-POST-BUILD ACTION 1: JUnit Test Results
------------------------------------------
-  1. Click "+ Add post-build action"
-  2. Select "Publish JUnit test result report"
-  3. In the "Test report XMLs" field, paste:
-
-       build/test-results/test/*.xml
-
-POST-BUILD ACTION 2: CheckStyle Results (Warnings Next Generation)
---------------------------------------------------------------------
-  1. Click "+ Add post-build action"
-  2. Select "Record compiler warnings and static analysis results"
-  3. Click "Add Tool"
-  4. From the dropdown, select "CheckStyle"
-  5. In the "Report file pattern" field, paste:
-
-       build/reports/checkstyle/main.xml
-
-  6. Click "Save"
-
+  SUCCESS CHECKPOINT: Build finishes with a GREEN TICK and
+  "Finished: SUCCESS" in the console output.
 
 ================================================================================
 9. VERIFYING A SUCCESSFUL BUILD
