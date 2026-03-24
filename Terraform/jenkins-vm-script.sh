@@ -37,19 +37,24 @@ echo "===== Verifying MariaDB ====="
 sudo systemctl status mariadb --no-pager
 
 # Create database and set root password (match application.properties)
+# Create database and set root password (match application.properties)
+# Switch from unix_socket to mysql_native_password so Spring Boot JDBC can authenticate
 echo "===== Configuring database ====="
 sudo mysql -e "CREATE DATABASE IF NOT EXISTS lifestyleapp;"
-sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED BY 'comsc';"
-sudo mysql -u root -pcomsc -e "GRANT ALL PRIVILEGES ON lifestyleapp.* TO 'root'@'localhost';"
-sudo mysql -u root -pcomsc -e "FLUSH PRIVILEGES;"
+sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('comsc');"
+sudo mysql -e "GRANT ALL PRIVILEGES ON lifestyleapp.* TO 'root'@'localhost';"
+sudo mysql -e "FLUSH PRIVILEGES;"
+
+# Verify password-based login works (catches auth plugin issues early)
+mysql -u root -pcomsc -e "SELECT 1;" > /dev/null 2>&1
+if [ $? -ne 0 ]; then
+    echo "ERROR: MariaDB root password authentication failed"
+    exit 1
+fi
 
 # Note: Test data is NOT loaded here because the database tables are created
 # by Spring Boot / Hibernate when the app first starts. Test data will be loaded
 # after the Jenkins pipeline deploys and starts the application.
-
-# Prepare server.log with correct permissions for Jenkins to write to
-sudo touch /var/log/server.log
-sudo chmod 666 /var/log/server.log
 
 
 # ==============================================================================
@@ -71,24 +76,36 @@ sudo mkdir -p /opt/java
 # --- JDK 17.0.17 (used by lifestyleapp's Gradle toolchain for compilation) ---
 # Note: Adoptium build is +10 (not +6)
 echo "===== Installing JDK 17.0.17 ====="
-curl -L -o /tmp/jdk-17.tar.gz \
+curl -fL -o /tmp/jdk-17.tar.gz \
     https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.17%2B10/OpenJDK17U-jdk_x64_linux_hotspot_17.0.17_10.tar.gz
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download JDK 17"
+    exit 1
+fi
 sudo tar -xzf /tmp/jdk-17.tar.gz -C /opt/java/
 echo "JDK 17 installed:"
 /opt/java/jdk-17.0.17+10/bin/java -version
 
 # --- JDK 21.0.7 ---
 echo "===== Installing JDK 21.0.7 ====="
-curl -L -o /tmp/jdk-21.tar.gz \
+curl -fL -o /tmp/jdk-21.tar.gz \
     https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.7%2B6/OpenJDK21U-jdk_x64_linux_hotspot_21.0.7_6.tar.gz
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download JDK 21"
+    exit 1
+fi
 sudo tar -xzf /tmp/jdk-21.tar.gz -C /opt/java/
 echo "JDK 21 installed:"
 /opt/java/jdk-21.0.7+6/bin/java -version
 
 # --- JDK 25.0.1 (Oracle OpenJDK - not available on Adoptium) ---
 echo "===== Installing JDK 25.0.1 ====="
-curl -L -o /tmp/jdk-25.tar.gz \
+curl -fL -o /tmp/jdk-25.tar.gz \
     https://download.oracle.com/java/25/archive/jdk-25.0.1_linux-x64_bin.tar.gz
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download JDK 25"
+    exit 1
+fi
 sudo tar -xzf /tmp/jdk-25.tar.gz -C /opt/java/
 echo "JDK 25 installed:"
 /opt/java/jdk-25.0.1/bin/java -version
@@ -106,24 +123,36 @@ sudo mkdir -p /opt/gradle
 
 # --- Gradle 8.13 ---
 echo "===== Installing Gradle 8.13 ====="
-curl -L -o /tmp/gradle-8.13.zip \
+curl -fL -o /tmp/gradle-8.13.zip \
     https://services.gradle.org/distributions/gradle-8.13-bin.zip
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download Gradle 8.13"
+    exit 1
+fi
 sudo unzip -q /tmp/gradle-8.13.zip -d /opt/gradle/
 echo "Gradle 8.13 installed:"
 /opt/gradle/gradle-8.13/bin/gradle --version
 
 # --- Gradle 8.14.3 ---
 echo "===== Installing Gradle 8.14.3 ====="
-curl -L -o /tmp/gradle-8.14.3.zip \
+curl -fL -o /tmp/gradle-8.14.3.zip \
     https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download Gradle 8.14.3"
+    exit 1
+fi
 sudo unzip -q /tmp/gradle-8.14.3.zip -d /opt/gradle/
 echo "Gradle 8.14.3 installed:"
 /opt/gradle/gradle-8.14.3/bin/gradle --version
 
 # --- Gradle 9.2.1 ---
 echo "===== Installing Gradle 9.2.1 ====="
-curl -L -o /tmp/gradle-9.2.1.zip \
+curl -fL -o /tmp/gradle-9.2.1.zip \
     https://services.gradle.org/distributions/gradle-9.2.1-bin.zip
+if [ $? -ne 0 ]; then
+    echo "ERROR: Failed to download Gradle 9.2.1"
+    exit 1
+fi
 sudo unzip -q /tmp/gradle-9.2.1.zip -d /opt/gradle/
 echo "Gradle 9.2.1 installed:"
 /opt/gradle/gradle-9.2.1/bin/gradle --version
@@ -147,6 +176,11 @@ sudo rpm --import https://pkg.jenkins.io/rpm-stable/jenkins.io-2023.key
 # Install Jenkins
 sudo dnf install -y jenkins
 
+# Prepare server.log with correct permissions for Jenkins to write to
+sudo touch /var/log/server.log
+sudo chown jenkins:jenkins /var/log/server.log
+sudo chmod 644 /var/log/server.log
+
 # Enable Jenkins to start on boot (survives reboots as required)
 echo "===== Enabling and starting Jenkins ====="
 sudo systemctl enable jenkins
@@ -163,34 +197,28 @@ sudo systemctl status jenkins --no-pager
 # ==============================================================================
 echo "===== Configuring SSH for Jenkins ====="
 
-# Add GitLab host key to current user's known_hosts
-mkdir -p ~/.ssh
-touch ~/.ssh/known_hosts
-ssh-keyscan git.cardiff.ac.uk >> ~/.ssh/known_hosts
-chmod 644 ~/.ssh/known_hosts
-
-# Copy known_hosts to Jenkins' SSH directory so Jenkins can access GitLab
-sudo mkdir -p /var/lib/jenkins/.ssh
-sudo cp ~/.ssh/known_hosts /var/lib/jenkins/.ssh/
+# Add GitLab host key to system-wide known_hosts (all users trust it)
+# This avoids creating per-user .ssh directories with chmod 700
+ssh-keyscan git.cardiff.ac.uk | sudo tee -a /etc/ssh/ssh_known_hosts > /dev/null
 
 # Generate SSH deploy key for Jenkins to clone the GitLab repository
+# Stored in /var/lib/jenkins/ (not .ssh/) to avoid needing directory permissions
 # The public key must be added to GitLab > Repository > Deploy Keys
 echo "===== Generating SSH deploy key ====="
-sudo ssh-keygen -t ed25519 -f /var/lib/jenkins/.ssh/deploy_key -N "" -C "jenkins-deploy"
+sudo ssh-keygen -t ed25519 -f /var/lib/jenkins/deploy_key -N "" -C "jenkins-deploy"
 
-# Set correct ownership and permissions on all Jenkins SSH files
-sudo chown -R jenkins:jenkins /var/lib/jenkins/.ssh
-sudo chmod 700 /var/lib/jenkins/.ssh
-sudo chmod 600 /var/lib/jenkins/.ssh/deploy_key
-sudo chmod 644 /var/lib/jenkins/.ssh/deploy_key.pub
-sudo chmod 644 /var/lib/jenkins/.ssh/known_hosts
+# Set correct ownership and permissions (600 = owner read/write only)
+sudo chown jenkins:jenkins /var/lib/jenkins/deploy_key
+sudo chown jenkins:jenkins /var/lib/jenkins/deploy_key.pub
+sudo chmod 600 /var/lib/jenkins/deploy_key
+sudo chmod 644 /var/lib/jenkins/deploy_key.pub
 
 # Display the public key so it can be added to GitLab Deploy Keys
 echo "===== Deploy Key Public Key (add to GitLab) ====="
 echo "Copy the following public key and add it as a Deploy Key in GitLab:"
 echo "  GitLab > Your Repository > Settings > Repository > Deploy Keys"
 echo ""
-sudo cat /var/lib/jenkins/.ssh/deploy_key.pub
+sudo cat /var/lib/jenkins/deploy_key.pub
 echo ""
 
 # Display the private key so it can be pasted into Jenkins credentials
@@ -198,7 +226,7 @@ echo "===== Deploy Key Private Key (paste into Jenkins credentials) ====="
 echo "Copy the following private key (including BEGIN/END markers) and paste"
 echo "it into Jenkins > Credentials > SSH Username with Private Key:"
 echo ""
-sudo cat /var/lib/jenkins/.ssh/deploy_key
+sudo cat /var/lib/jenkins/deploy_key
 echo ""
 
 
