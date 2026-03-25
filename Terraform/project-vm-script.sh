@@ -1,24 +1,22 @@
 #!/bin/bash
 # project-vm-script.sh
 # Automated deployment script for the Project Server (lifestyleapp)
-# Installs MariaDB, JDK 21.0.7 (+ JDK 17.0.17 for Gradle toolchain), Git
+# Installs MariaDB, Git, curl, tar, firewalld, JDK 21.0.7 (+ JDK 17.0.17 for Gradle toolchain)
 # Clones repo, builds with Gradle (compile, test, checkstyle), starts app on port 8081
 # ===== Redirect all output to /var/log/server.log =====
 # This captures everything (stdout + stderr) to the log file AND the console
 exec > >(tee -a /var/log/server.log) 2>&1
 echo "===== Project Server Deployment Started: $(date) ====="
+
 # ==============================================================================
-# 1. SYSTEM UPDATE
+# 1. INSTALL DEPENDENCIES
 # ==============================================================================
-echo "===== Updating system packages ====="
-# Exclude WALinuxAgent from upgrade to prevent Azure agent being killed mid-script
-dnf upgrade -y --exclude=WALinuxAgent*
+echo "===== Installing dependencies ====="
+dnf install -y mariadb-server git curl tar firewalld
 # ==============================================================================
-# 2. INSTALL DEPENDENCIES (MariaDB, Git)
+# 2. START AND VERIFY MARIADB
 # ==============================================================================
-echo "===== Installing MariaDB and Git ====="
-dnf install -y mariadb-server git
-# Enable and start MariaDB so it persists across reboots
+
 systemctl enable mariadb
 systemctl start mariadb
 # Verify MariaDB is running
@@ -146,7 +144,7 @@ rm -rf /opt/app
 # Use GIT_SSH_COMMAND to specify the deploy key directly for the clone
 # This avoids ssh-agent lifecycle management and works reliably as root
 GIT_SSH_COMMAND="ssh -i /root/deploy_key -o StrictHostKeyChecking=no" \
-    git clone -b development git@git.cardiff.ac.uk:c24053582/devops-assessment1.git /opt/app
+    git clone -b development git@git.cardiff.ac.uk:c24053582/team_13_lifestyle_app.git /opt/app
 # Verify clone succeeded
 if [ ! -d /opt/app ]; then
     echo "ERROR: Repository clone failed!"
@@ -205,11 +203,19 @@ if [ -f build/reports/checkstyle/main.xml ]; then
 else
     echo "No CheckStyle report found"
 fi
+
+# Build the Spring Boot fat JAR (required for deployment)
+echo "===== Building Spring Boot JAR ====="
+./gradlew bootJar --info
+if [ $? -ne 0 ]; then
+    echo "ERROR: JAR build failed!"
+    exit 1
+fi
 # ==============================================================================
 # 10. CONFIGURE FIREWALL (specific ports only — no chmod 777, no disabling)
 # ==============================================================================
 echo "===== Configuring firewall ====="
-dnf install -y firewalld
+
 systemctl enable firewalld
 systemctl start firewalld
 # Only open port 8081 for the application
