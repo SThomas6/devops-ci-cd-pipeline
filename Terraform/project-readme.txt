@@ -59,36 +59,36 @@ Step 5: Exercise the Database Layer
 # Video Timestamps & Signposted Sections
 ================================================================================
 
-Section 1 - Terraform Apply & Deployment          : 0m00s - XXmXXs
+Section 1 - Terraform Apply & Deployment          : 0m38s - 06m32s
    SUCCESS CHECKPOINT: terraform apply completes with "Apply complete"
    RATIONALE: Terraform automates cloud VM provisioning on Azure DevTest
    Labs, ensuring repeatable, consistent infrastructure deployment.
 
-Section 2 - SSH into Project Server                : XXmXXs
-   SUCCESS CHECKPOINT: Successful SSH connection to the Project VM.
-
-Section 3 - Provisioning Progress                  : XXmXXs - XXmXXs
+Section 2 - Provisioning Progress                  : 06m55s
    SUCCESS CHECKPOINT: Shell script output shows each stage completing,
-   ending with the "Deployment Complete" message.
+   ending with the "Apply Complete" message.
    RATIONALE: A single idempotent shell script automates the entire stack
    (OS packages, JDK, MariaDB, Git clone, Gradle build, app deployment)
    to eliminate manual configuration drift.
 
-Section 4 - JDK Verification                      : XXmXXs
-   SUCCESS CHECKPOINT: /opt/java/jdk-21.0.7+6 directory exists.
-   SUCCESS CHECKPOINT: java -version reports 21.0.7
-   RATIONALE: JDK 21.0.7+6 is installed to /opt/java as per lab sheet
-   requirements, with JAVA_HOME and PATH set in /etc/profile.d/ for
-   persistence across sessions and reboots.
-
-Section 5 - Application Running on Port 8081      : XXmXXs
+Section 3 - Application Running on Port 8081      : 07m05s
    SUCCESS CHECKPOINT: Browser navigates to https://<IP>:8081 and loads
    the LifestyleApp interface.
    RATIONALE: Port 8081 avoids a clash with Jenkins on port 8080. The app
    runs as a systemd service so it auto-restarts on reboot without manual
    intervention.
 
-Section 6 - JUnit Evidence                        : XXmXXs
+Section 4 - Exercise Database                     : 07m45s
+   SUCCESS CHECKPOINT: Examiner interacts with the application (e.g.
+   create/retrieve a record) with no errors.
+   RATIONALE: MariaDB provides persistent on-disk storage that survives VM
+   reboots, with test data pre-loaded via data.sql using INSERT IGNORE INTO
+   to prevent duplicate key errors on repeated deployments.
+
+Section 5 - SSH into Project Server                : 09m 05s
+   SUCCESS CHECKPOINT: Successful SSH connection to the Project VM.
+
+Section 6 - JUnit Evidence                        : 09m22s
    SUCCESS CHECKPOINT: /var/log/server.log shows unit test names with
    PASS/FAIL status (all 74 tests PASSED).
    RATIONALE: JUnit tests run automatically during the Gradle build to
@@ -96,19 +96,11 @@ Section 6 - JUnit Evidence                        : XXmXXs
    test database only; MariaDB is the persistent on-disk production
    database. This is permitted by the examiner.
 
-Section 7 - CheckStyle Evidence                   : XXmXXs
+Section 7 - CheckStyle Evidence                   : 09m42s
    SUCCESS CHECKPOINT: /var/log/server.log shows CheckStyle rule violation
    names (e.g. NeedBracesCheck, AvoidStarImportCheck).
    RATIONALE: CheckStyle static analysis enforces coding standards as part
    of the build pipeline, catching style issues before deployment.
-
-Section 8 - Exercise Database                     : XXmXXs
-   SUCCESS CHECKPOINT: Examiner interacts with the application (e.g.
-   create/retrieve a record) with no errors.
-   RATIONALE: MariaDB provides persistent on-disk storage that survives VM
-   reboots, with test data pre-loaded via data.sql using INSERT IGNORE INTO
-   to prevent duplicate key errors on repeated deployments.
-
 
 ================================================================================
 # How to Tell When Deployment Is Complete
@@ -133,7 +125,7 @@ the system is ready. You can verify by:
 ================================================================================
 
 Evidence that JUnit has run on the Project server can be found at
-timestamp XXmXXs in the video. The JUnit test output (test names and
+timestamp 09m22s in the video. The JUnit test output (test names and
 PASS/FAIL status) is shown on screen from /var/log/server.log at this
 timestamp.
 
@@ -270,7 +262,7 @@ Unit tests that run (74 tests, all PASSED):
 ================================================================================
 
 Evidence that CheckStyle has run on the Project server can be found at
-timestamp XXmXXs in the video. The CheckStyle violation names are shown
+timestamp 09m42s in the video. The CheckStyle violation names are shown
 on screen from /var/log/server.log at this timestamp.
 
 For reference, the grep command used in the video to display this is:
@@ -373,3 +365,5 @@ anything manually.
 ================================================================================
 END OF PROJECT README
 ================================================================================
+
+Written with assisstance of AI

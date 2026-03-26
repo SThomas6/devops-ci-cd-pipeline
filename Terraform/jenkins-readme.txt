@@ -665,25 +665,24 @@ Gradle version is used at each stage of the pipeline.
 
     Section                                         Timestamp
     ------------------------------------------      ----------
-    SSH to get initialAdminPassword                  __m__s
-    Unlock Jenkins & install suggested plugins       __m__s
-    Create admin user                                __m__s
-    Install Warnings Next Generation + GitLab        __m__s
-    Create Freestyle job (lifestyleapp)              __m__s
-    Configure Git SCM + SSH credential               __m__s
-    Set branch to */development                      __m__s
-    Configure GitLab webhook trigger + secret token  __m__s
-    Add webhook in GitLab + test push event           __m__s
-    Paste Execute Shell build script                 __m__s
-    Configure JUnit post-build action                __m__s
-    Configure CheckStyle post-build action           __m__s
-    Click Build Now                                  __m__s
-    Console Output — BUILD SUCCESSFUL                __m__s
-    Console Output — HTTP Status 200/302             __m__s
-    JUnit plugin report (test results visualised)    __m__s
-    CheckStyle plugin report (violations visualised) __m__s
-    Application running on port 8081                 __m__s
-    Exercise database (login + add/retrieve record)  __m__s
+    SSH to get initialAdminPassword                  00m 45s
+    Unlock Jenkins & install suggested plugins       00m 50s
+    Create admin user                                02m 00s
+    Install Warnings Next Generation + GitLab        02m 40s
+    Create Freestyle job (lifestyleapp)              04m 55s
+    Configure Git SCM + SSH credential               05m 40s
+    Set branch to */development                      08m 38s
+    Configure GitLab webhook trigger + secret token  09m 05s
+    Add webhook in GitLab + test push event          10m 50s
+    Paste Execute Shell build script                 13m 05s
+    Configure JUnit post-build action                15m 27s
+    Configure CheckStyle post-build action           16m 04s
+    Click Build Now                                  16m 55s
+    Console Output — BUILD SUCCESSFUL                17m 40s
+    JUnit plugin report (test results visualised)    17m 55s
+    CheckStyle plugin report (violations visualised) 18m 22s
+    Application running on port 8081                 19m 15s
+    Exercise database (login + add/retrieve record)  19m 35s
 
 ================================================================================
 11. RATIONALE FOR KEY DEPLOYMENT CHOICES
@@ -845,3 +844,5 @@ Gradle version is used at each stage of the pipeline.
 ================================================================================
   END OF README
 ================================================================================
+
+Written with assisstnace of AI. 
